@@ -3,3 +3,4 @@ nodejs-backend/node_modules
 nginx/logs/
 nginx/temp/
 nginx/nginx-mac
+__pycache__/

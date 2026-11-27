@@ -34,4 +34,4 @@ make -j"$(sysctl -n hw.ncpu 2>/dev/null || nproc)"
 cp objs/nginx "$OLDPWD/nginx-mac"
 cd "$OLDPWD"
 ./nginx-mac -V 2>&1 | head -1
-echo "✔ hotovo: nginx/nginx-mac – spouštěj přes ./nginx.sh"
+echo "Hotovo: nginx/nginx-mac – spouštěj přes ./nginx.sh"

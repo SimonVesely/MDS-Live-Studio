@@ -1,0 +1,19 @@
+/* MDS demo – jeden společný styl. Obě stránky stojí na Bootstrapu 5 (téma Vapor),
+   tady jsou jen doplňky, které Bootstrap nemá. */
+
+/* náhledy scén a PROGRAM monitor v režii */
+.preview, .monitor { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+
+/* vysílaná scéna – červený rámeček + blikající ON AIR */
+.scene.on { box-shadow: 0 0 0 2px var(--bs-danger), 0 0 18px rgba(var(--bs-danger-rgb), .5); }
+.scene .btn-danger:disabled { opacity: 1; }   /* tlačítko je disabled, ale má zůstat výrazné */
+.on-air { animation: blink 1.4s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .45; } }
+
+/* pokyny pro řečníka v modálním okně */
+pre.instructions { white-space: pre-wrap; word-break: break-all; font-size: .8rem;
+                   background: var(--bs-tertiary-bg); padding: .75rem; border-radius: .5rem; }
+
+/* přehrávač na divácké stránce: zakulacené horní rohy jako karta */
+#stage .video-js { border-top-left-radius: var(--bs-card-inner-border-radius);
+                   border-top-right-radius: var(--bs-card-inner-border-radius); overflow: hidden; }

@@ -1,5 +1,48 @@
 # MDS Live Studio
 
+## Spuštění v 5 krocích
+
+Když neběží backend (krok 3), nginx nepustí OBS vysílat.
+
+### 1. Nainstaluj nástroje
+
+Na macOS jsou potřeba oba FFmpegy: běžný `ffmpeg` z Homebrew neumí SRT, `ffmpeg-full` ano (skript pro řečníky si ho najde sám). Windows build od Gyana SRT obsahuje; ověření: `ffmpeg -protocols | findstr srt`.
+
+### 2. Nastav OBS
+
+1. *Nástroje → Nastavení WebSocket serveru*: povolit, port `4455`, ověřování zapnuté, heslo `heslo1234` (musí sedět s `OBS_PASSWORD` v `nodejs-backend/server.js`).
+2. *Kolekce scén → Importovat* → `OBS/MDS-LIVE.json`. Obsahuje scénu `INFO` (grafika pro failover) a scénu `Lista` (textová lišta). Názvy neměnit.
+3. *Nastavení → Vysílání*: služba **Vlastní…**, server `rtmp://127.0.0.1/program`, klíč `live`.
+4. *Nastavení → Video*: 1920×1080, 30 fps.
+
+OBS nech otevřené, vysílání zatím nespouštěj.
+
+### 3. Spusť backend
+
+```bash
+cd nodejs-backend
+npm install
+node server.js
+```
+
+Počkej na výpis `OBS připojeno`. Pokud se řečníci připojují z jiného počítače, nastav v `server.js` `PUBLIC_IP` na IP tohoto počítače.
+
+### 4. Spusť nginx
+
+- macOS: `cd nginx && ./nginx.sh`
+- Windows: `nginx\start-nginx.bat`
+
+### 5. Pusť řečníky a zahaj vysílání
+
+- macOS: `python3 zdroje/recnici.py`, Windows: `zdroje\recnici.bat`. Skript sám založí v režii 3 zdroje a začne do nich vysílat testovací obraz přes šifrované SRT.
+- V OBS klikni na **Spustit vysílání**.
+- Režie: <https://localhost/director.html> (jméno `rezie`, heslo `heslo1234`).
+- Diváci: <https://localhost/>. Prohlížeč upozorní na self-signed certifikát, potvrď pokračování.
+
+**Test failoveru:** v režii pošli řečníka do vysílání a v `recnici.py` ho vypni klávesou `1`/`2`/`3` + Enter (u `.bat` zavři jeho okno). Po zhruba 20 s se program sám přepne na `INFO`.
+
+---
+
 **Platforma pro živé internetové vysílání se vzdálenými obrazovými zdroji**
 
 Projekt předmětu **Multimediální služby (MDS) 2026/27**.
@@ -7,8 +50,8 @@ Projekt předmětu **Multimediální služby (MDS) 2026/27**.
 Vzdálení řečníci posílají obraz a zvuk šifrovaně přes **SRT**. Centrální **OBS Studio** z nich skládá program a **režisér** ho řídí z prohlížeče, takže OBS nemusí vůbec ovládat. Hotový program putuje přes **RTMP** do **nginx**. **FFmpeg** ho převede do tří kvalit a diváci ho sledují jako adaptivní **HLS** stream na responzivní webové stránce.
 
 ```
- Řečníci (OBS / FFmpeg) ──SRT──▶ Centrální OBS ──RTMP──▶ nginx + FFmpeg ──HLS──▶ Diváci
-                                      ▲
+ Řečníci (OBS / FFmpeg) ──SRT──> Centrální OBS ──RTMP──> nginx + FFmpeg ──HLS──> Diváci
+                                      ^
                                       │ obs-websocket
                               Režisérská aplikace (web)
 ```
@@ -170,7 +213,7 @@ Jednostránková aplikace (HTML5 + Bootstrap 5 + vanilla JS) na `https://<host>/
 
 - **Video.js** s HLS (VHS), automatická ABR volba kvality a ruční výběr přes plugin `videojs-hls-quality-selector`
 - Responzivní layout (Bootstrap 5), použitelný i na mobilu
-- **Čekací režim:** stránka každé 3 s zkouší `HEAD /hls/live.m3u8`. Dokud vrací 404, zobrazuje se „⏳ Čekáme na zahájení vysílání“. Jakmile playlist existuje, přehrávač se dynamicky vytvoří a spustí. Když stream skončí, stránka se vrátí do čekacího režimu.
+- **Čekací režim:** stránka každé 3 s zkouší `HEAD /hls/live.m3u8`. Dokud vrací 404, zobrazuje se „Čekáme na zahájení vysílání“. Jakmile playlist existuje, přehrávač se dynamicky vytvoří a spustí. Když stream skončí, stránka se vrátí do čekacího režimu.
 
 ---
 
