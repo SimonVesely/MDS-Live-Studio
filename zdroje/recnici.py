@@ -2,7 +2,6 @@
 """
 Testovací řečníci pro MDS demo – 3 zdroje vyrobené přímo FFmpegem, posílané přes SRT.
 Funguje na macOS, Windows i Linuxu (jen Python 3 + ffmpeg v PATH, žádné knihovny).
-
 Spuštění (musí běžet OBS a node server.js):
     python recnici.py        (na Macu: python3 recnici.py)
 
