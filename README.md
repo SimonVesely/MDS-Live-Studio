@@ -186,29 +186,10 @@ https://<host>/hls/live_480p/index.m3u8
 
 ---
 
-## Porty a adresy
-
-| Port | Protokol | Služba | Dostupnost |
-|---|---|---|---|
-| `443` | TCP / HTTPS | nginx: web, HLS, proxy na backend | veřejně |
-| `80` | TCP / HTTP | redirect na HTTPS | veřejně |
-| `9001–9010` | **UDP** / SRT | listenery v OBS (1 port = 1 zdroj) | veřejně (pro řečníky) |
-| `1935` | TCP / RTMP | nginx-rtmp (`program`, `hls`) | jen localhost |
-| `4455` | TCP / WS | obs-websocket | jen localhost |
-| `3000` | TCP / HTTP+WS | backend režie | jen localhost |
-
-| URL | Co tam je |
-|---|---|
-| `https://<host>/` | Divácká stránka |
-| `https://<host>/director/` | Režisérské rozhraní |
-| `https://<host>/hls/live.m3u8` | Master HLS playlist |
-
----
-
 ## Tým a rozdělení práce
 
 | Člen | Hlavní části |
 |---|---|
-| Simon Veselý (vedoucí) | Nginx |
-| Jan Ručka | OBS |
-| David Osička | Node Web |
+| Simon Veselý (vedoucí) | Nginx/recnici |
+| Jan Ručka | OBS/javascript |
+| David Osička | HTML/CSS |
