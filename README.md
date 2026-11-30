@@ -25,19 +25,19 @@ npm i
 node server.js
 ```
 
-Počkej na výpis `OBS připojeno`. Pokud se řečníci připojují z jiného počítače, nastav v `server.js` `PUBLIC_IP` na IP tohoto počítače.
+Počkat na výpis `OBS připojeno`. Pokud se řečníci připojují z jiného počítače, nastavit v `server.js` `PUBLIC_IP` na IP tohoto počítače.
 
-### 4. Spusť nginx
+### 4. Spustění nginx serveru
 
 - macOS: `cd nginx && ./nginx.sh`
 - Windows: `nginx\start-nginx.bat`
 
-### 5. Pusť řečníky a zahaj vysílání
+### 5. Spuštění řečníků a zahájení vysílání
 
 - macOS: `python3 zdroje/recnici.py`, Windows: `zdroje\recnici.bat`. Skript sám založí v režii 3 zdroje a začne do nich vysílat testovací obraz přes šifrované SRT.
 - V OBS klikni na **Spustit vysílání**.
 - Režie: <https://localhost/director.html> (jméno `rezie`, heslo `heslo1234`).
-- Diváci: <https://localhost/>. Prohlížeč upozorní na self-signed certifikát, potvrď pokračování.
+- Diváci: <https://localhost/>. Prohlížeč upozorní na self-signed certifikát.
 
 **Test failoveru:** v režii pošli řečníka do vysílání a v `recnici.py` ho vypni klávesou `1`/`2`/`3` + Enter (u `.bat` zavři jeho okno). Po zhruba 20 s se program sám přepne na `INFO`.
 
