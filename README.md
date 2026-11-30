@@ -39,8 +39,6 @@ Počkat na výpis `OBS připojeno`. Pokud se řečníci připojují z jiného po
 - Režie: <https://localhost/director.html> (jméno `rezie`, heslo `heslo1234`).
 - Diváci: <https://localhost/>. Prohlížeč upozorní na self-signed certifikát.
 
-**Test failoveru:** v režii pošli řečníka do vysílání a v `recnici.py` ho vypni klávesou `1`/`2`/`3` + Enter (u `.bat` zavři jeho okno). Po zhruba 20 s se program sám přepne na `INFO`.
-
 ---
 
 **Platforma pro živé internetové vysílání se vzdálenými obrazovými zdroji**
@@ -50,10 +48,10 @@ Projekt předmětu **Multimediální služby (MDS) 2026/27**.
 Vzdálení řečníci posílají obraz a zvuk šifrovaně přes **SRT**. Centrální **OBS Studio** z nich skládá program a **režisér** ho řídí z prohlížeče, takže OBS nemusí vůbec ovládat. Hotový program putuje přes **RTMP** do **nginx**. **FFmpeg** ho převede do tří kvalit a diváci ho sledují jako adaptivní **HLS** stream na responzivní webové stránce.
 
 ```
- Řečníci (OBS / FFmpeg) ──SRT──> Centrální OBS ──RTMP──> nginx + FFmpeg ──HLS──> Diváci
-                                      ^
-                                      │ obs-websocket
-                              Režisérská aplikace (web)
+ Řečníci (FFmpeg) ──SRT──> Centrální OBS ──RTMP──> nginx + FFmpeg ──HLS──> Diváci
+                                 ^
+                                 │ obs-websocket
+                        Režisérská aplikace (web)
 ```
 
 ---
@@ -172,108 +170,6 @@ https://<host>/hls/live_1080p/index.m3u8
 https://<host>/hls/live_720p/index.m3u8
 https://<host>/hls/live_480p/index.m3u8
 ```
-
-### 4. Backend režie (`backend/`)
-
-Node.js server (Express + `obs-websocket-js` + `ws`), poslouchá jen na `127.0.0.1:3000` a ven ho vystavuje nginx.
-
-| Modul | Zodpovědnost |
-|---|---|
-| `obs.js` | Trvalé spojení s obs-websocket, automatický reconnect, obal nad požadavky (`GetSceneList`, `SetCurrentProgramScene`, `CreateScene`, `RemoveScene`, `CreateInput`, `CreateSceneItem`, `SetInputSettings`, `GetSourceScreenshot`, `GetMediaInputStatus`) |
-| `sources.js` | Registr zdrojů `{ id, port, passphrase, name }`. Přiděluje volný port, generuje kryptograficky náhodný klíč (`crypto.randomBytes`), ukládá do `data/sources.json`. Při přidání zdroje vytvoří v OBS scénu, SRT media source a vnoří `_Lišta`. Při mazání scénu odstraní. |
-| `previews.js` | Periodicky stahuje `GetSourceScreenshot` (JPEG, šířka 320 px, ~1 snímek / 2 s na zdroj) a rozesílá je přes WebSocket. **Screenshoty dělá jen jednou centrálně**, ne pro každého připojeného režiséra zvlášť, takže OBS nezatěžují. |
-| `watchdog.js` | Každou 1 s kontroluje stav media source aktuálně vysílané scény a řídí failover (viz níže). |
-| `instructions.js` | Generuje pokyny pro řečníka: hotové SRT URL, nastavení pro OBS a příkaz pro FFmpeg. |
-| `server.js` | REST API + WebSocket pro režisérské UI |
-
-**API (shrnutí):**
-
-| Metoda | Cesta | Co dělá |
-|---|---|---|
-| `GET` | `/api/state` | Scény, aktuální program, stav zdrojů, text lišty |
-| `POST` | `/api/sources` | Vytvoří nový zdroj (ID, port, klíč) a jeho scénu v OBS |
-| `DELETE` | `/api/sources/:id` | Smaže zdroj a jeho scénu |
-| `GET` | `/api/sources/:id/instructions` | Pokyny pro řečníka (JSON / text) |
-| `POST` | `/api/program` | `{ scene }` → přepne program |
-| `PUT` | `/api/ticker` | `{ text }` → změní text lišty |
-| `WS` | `/ws` | Push událostí: náhledy, změna scény, výpadek/obnova zdroje, odpočet failoveru |
-
-### 5. Režisérská aplikace (`nginx/site/director/`)
-
-Jednostránková aplikace (HTML5 + Bootstrap 5 + vanilla JS) na `https://<host>/director/`, chráněná HTTP Basic Auth v nginx.
-
-- Mřížka karet zdrojů s průběžně obnovovanými náhledy a stavem (live / bez signálu)
-- Zvýraznění scény, která je právě ve vysílání
-- Tlačítko **+ Zdroj** založí zdroj a scénu a hned ukáže pokyny pro řečníka (s tlačítkem *Kopírovat*)
-- Mazání zdroje (s potvrzením)
-- Editace textu lišty
-- Výrazné upozornění při výpadku s odpočtem do automatického přepnutí
-
-### 6. Divácká stránka (`nginx/site/index.html`)
-
-- **Video.js** s HLS (VHS), automatická ABR volba kvality a ruční výběr přes plugin `videojs-hls-quality-selector`
-- Responzivní layout (Bootstrap 5), použitelný i na mobilu
-- **Čekací režim:** stránka každé 3 s zkouší `HEAD /hls/live.m3u8`. Dokud vrací 404, zobrazuje se „Čekáme na zahájení vysílání“. Jakmile playlist existuje, přehrávač se dynamicky vytvoří a spustí. Když stream skončí, stránka se vrátí do čekacího režimu.
-
----
-
-## Datové toky krok za krokem
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant R as Režisér (web)
-    participant B as Backend
-    participant O as OBS
-    participant S as Řečník
-    participant N as nginx + FFmpeg
-    participant V as Divák
-
-    R->>B: POST /api/sources
-    B->>B: přidělí ID, port, passphrase
-    B->>O: CreateScene, CreateInput (SRT listener), CreateSceneItem (_Lišta)
-    B-->>R: pokyny pro řečníka
-    R-->>S: předá pokyny (e-mail / chat)
-    S->>O: SRT caller (šifrovaně) na přidělený port
-    loop každé ~2 s
-        B->>O: GetSourceScreenshot
-        B-->>R: náhled přes WSS
-    end
-    R->>B: POST /api/program {scene}
-    B->>O: SetCurrentProgramScene
-    O->>N: RTMP program/live
-    N->>N: FFmpeg → 1080p / 720p / 480p → HLS
-    V->>N: GET /hls/live.m3u8 (HTTPS)
-    N-->>V: master playlist + segmenty
-```
-
----
-
-## Detekce výpadku zdroje (failover)
-
-Watchdog běží **v backendu**, takže funguje nezávisle na tom, jestli má někdo otevřenou režii.
-
-```mermaid
-stateDiagram-v2
-    [*] --> OK
-    OK --> Vypadek: media source vysílané scény<br/>není PLAYING
-    Vypadek --> OK: zdroj obnoven do 15 s
-    Vypadek --> Failover: uplynulo 15 s
-    Failover --> [*]: SetCurrentProgramScene("INFO • Grafika")
-    note right of Vypadek
-        režisér vidí varování
-        a odpočet
-    end note
-```
-
-**Jak se výpadek pozná:**
-1. Watchdog každou sekundu zavolá `GetMediaInputStatus` pro SRT source aktuální programové scény. Za výpadek považuje stav jiný než `OBS_MEDIA_STATE_PLAYING` (`ENDED`, `STOPPED`, `ERROR`, …).
-2. Navíc poslouchá událost `MediaInputPlaybackEnded`, aby zareagoval okamžitě.
-3. Při výpadku pošle všem režisérům událost `source_down` s odpočtem.
-4. Když se zdroj do 15 s vrátí, pošle `source_up` a nic se nepřepíná.
-5. Jinak backend sám přepne program na `INFO • Grafika` a pošle událost `failover`.
-
-> Media source v OBS má zapnuté *„Restartovat přehrávání, když se zdroj stane aktivní“* a krátký reconnect delay, aby se listener po odpojení řečníka hned znovu otevřel.
 
 ---
 
