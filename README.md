@@ -1,27 +1,27 @@
 # MDS Live Studio
 
-## Spuštění v 5 krocích
+## Spustění Live Studia
 
 Když neběží backend (krok 3), nginx nepustí OBS vysílat.
 
-### 1. Nainstaluj nástroje
+### 1. Instalace nástrojů
 
-Na macOS jsou potřeba oba FFmpegy: běžný `ffmpeg` z Homebrew neumí SRT, `ffmpeg-full` ano (skript pro řečníky si ho najde sám). Windows build od Gyana SRT obsahuje; ověření: `ffmpeg -protocols | findstr srt`.
+Na macOS jsou potřeba obě verze ffmpeg: běžný `ffmpeg` z Homebrew neumí SRT, `ffmpeg-full` ano (skript pro řečníky si ho najde sám). Windows build od Gyana SRT obsahuje; ověření: `ffmpeg -protocols | findstr srt`.
 
-### 2. Nastav OBS
+### 2. Nastavení OBS
 
 1. *Nástroje → Nastavení WebSocket serveru*: povolit, port `4455`, ověřování zapnuté, heslo `heslo1234` (musí sedět s `OBS_PASSWORD` v `nodejs-backend/server.js`).
 2. *Kolekce scén → Importovat* → `OBS/MDS-LIVE.json`. Obsahuje scénu `INFO` (grafika pro failover) a scénu `Lista` (textová lišta). Názvy neměnit.
 3. *Nastavení → Vysílání*: služba **Vlastní…**, server `rtmp://127.0.0.1/program`, klíč `live`.
 4. *Nastavení → Video*: 1920×1080, 30 fps.
 
-OBS nech otevřené, vysílání zatím nespouštěj.
+OBS nechat otevřené, vysílání zatím nespouštěj.
 
-### 3. Spusť backend
+### 3. Spustění backendu
 
 ```bash
 cd nodejs-backend
-npm install
+npm i
 node server.js
 ```
 
