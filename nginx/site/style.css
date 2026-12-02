@@ -1,8 +1,7 @@
-/* MDS demo – jeden společný styl. Bootstrap 5 + barvy Catppuccin Latte (https://catppuccin.com/palette).
-   Paleta je napojená na proměnné Bootstrapu, takže karty, tlačítka, odznaky i formuláře
-   přeberou barvy samy. Jiná varianta Catppuccin = jen vyměnit hodnoty v bloku palety. */
+/* MDS Live Studio – společný styl režie (director.html) a divácké stránky (index.html).
+   Bootstrap 5 v barvách Catppuccin Latte: paleta je napojená na proměnné Bootstrapu,
+   takže ji komponenty převezmou samy. Jiná varianta Catppuccin = vyměnit hodnoty v :root. */
 
-/* ---------- paleta ---------- */
 :root[data-ctp="latte"] {
   --ctp-base: #eff1f5; --ctp-mantle: #e6e9ef; --ctp-crust: #dce0e8;
   --ctp-text: #4c4f69; --ctp-subtext: #6c6f85; --ctp-overlay: #9ca0b0;
@@ -11,9 +10,8 @@
   --ctp-red: #d20f39; --ctp-red-rgb: 210,15,57;
   --ctp-green: #40a02b; --ctp-green-rgb: 64,160,43;
   --ctp-peach: #fe640b;
-  --ctp-on-accent: #eff1f5;   /* text na barevném podkladu */
+  --ctp-on-accent: #eff1f5;
 }
-/* ---------- napojení na Bootstrap ---------- */
 :root[data-ctp] {
   --bs-body-bg: var(--ctp-base);
   --bs-body-color: var(--ctp-text);
@@ -44,7 +42,7 @@
 .form-control:focus, .form-select:focus { border-color: var(--ctp-blue); box-shadow: 0 0 0 .2rem rgba(var(--ctp-blue-rgb), .25); }
 .input-group-text { background: var(--ctp-crust); border-color: var(--ctp-surface1); color: var(--ctp-subtext); }
 
-/* tlačítka – Bootstrap má barvy zapečené v každé třídě, proto se přebíjí jednotlivě */
+/* Bootstrap má barvy tlačítek zapečené v každé třídě, proto se přebíjí jednotlivě. */
 .btn-primary, .btn-success, .btn-danger {
   --bs-btn-color: var(--ctp-on-accent); --bs-btn-hover-color: var(--ctp-on-accent);
   --bs-btn-active-color: var(--ctp-on-accent); --bs-btn-disabled-color: var(--ctp-on-accent);
@@ -66,18 +64,15 @@
                          --bs-btn-hover-bg: var(--ctp-surface0); --bs-btn-hover-border-color: var(--ctp-surface1);
                          --bs-btn-hover-color: var(--ctp-text); }
 
-/* odznaky (stav OBS, vysílání, signál) */
 .text-bg-danger    { background: var(--ctp-red) !important;      color: var(--ctp-on-accent) !important; }
 .text-bg-success   { background: var(--ctp-green) !important;    color: var(--ctp-on-accent) !important; }
 .text-bg-secondary { background: var(--ctp-surface0) !important; color: var(--ctp-subtext) !important; }
 
-/* ---------- režie ---------- */
 .preview, .monitor { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--ctp-crust); }
-.scene.on { border-color: var(--ctp-red) !important; }          /* vysílaná scéna – jen barevný rámeček */
-.scene .btn-danger:disabled { opacity: 1; }                       /* aktivní tlačítko má zůstat výrazné */
+.scene.on { border-color: var(--ctp-red) !important; }
+.scene .btn-danger:disabled { opacity: 1; }
 pre.instructions { white-space: pre-wrap; word-break: break-all; font-size: .8rem;
                    background: var(--ctp-crust); color: var(--ctp-text); padding: .75rem; border-radius: .5rem; }
 
-/* ---------- divácká stránka ---------- */
 #stage .video-js { border-top-left-radius: var(--bs-card-inner-border-radius);
                    border-top-right-radius: var(--bs-card-inner-border-radius); overflow: hidden; }

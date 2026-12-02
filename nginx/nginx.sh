@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# macOS / Linux spouštění nginx s konfigurací projektu.
-#   ./nginx.sh          start (v popředí, Ctrl+C = konec)
-#   ./nginx.sh stop | reload | test
+# MDS Live Studio – spuštění nginx s konfigurací projektu na macOS/Linuxu.
+# Použije nginx-mac (z build-macos.sh), jinak nginx z PATH; musí mít nginx-rtmp-module.
+# Použití: ./nginx.sh (start v popředí, Ctrl+C = konec) | ./nginx.sh stop | reload | test
 set -euo pipefail
 cd "$(dirname "$0")"
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Sestaví nginx s nginx-rtmp-module pro macOS
-# Výsledek: nginx/nginx-mac (stejná verze jako Windows balíček z e-learningu).
-# Potřebuje: Xcode Command Line Tools (xcode-select --install), Homebrew.
+# MDS Live Studio – sestaví nginx 1.25.3 s nginx-rtmp-module pro macOS (Homebrew verze RTMP nemá).
+# Výsledek: nginx/nginx-mac, stejná verze jako Windows balíček z e-learningu.
+# Potřebuje Xcode Command Line Tools a Homebrew. Spuštění: ./build-macos.sh (jen jednou)
 set -euo pipefail
 cd "$(dirname "$0")"
 

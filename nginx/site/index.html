@@ -1,4 +1,9 @@
 <!doctype html>
+<!--
+  MDS Live Studio – divácká stránka (https://localhost/).
+  Každé 3 s zjistí, jestli existuje HLS playlist /hls/live.m3u8; když ano, spustí přehrávač Video.js
+  (adaptivní HLS 1080p/720p/480p s ručním výběrem kvality), jinak ukáže čekání na vysílání.
+-->
 <html lang="cs" data-bs-theme="light" data-ctp="latte">
 <head>
   <meta charset="utf-8">
@@ -17,7 +22,6 @@
   </nav>
 
   <main class="container-lg py-4">
-    <!-- čekání na vysílání -->
     <div class="card text-center" id="wait">
       <div class="card-body py-5">
         <div class="spinner-border text-primary mb-3" role="status"></div>
@@ -26,7 +30,6 @@
       </div>
     </div>
 
-    <!-- přehrávač -->
     <div class="card" id="stage" hidden>
       <video id="v" class="video-js vjs-fluid vjs-big-play-centered" controls muted autoplay playsinline></video>
       <div class="card-body d-flex flex-wrap gap-2 align-items-center justify-content-between">
@@ -48,7 +51,6 @@
     const player = videojs('v');
     let playing = false;
 
-    // Každé 3 s: existuje playlist? => vysílá se
     setInterval(async () => {
       const live = (await fetch(SRC, { method: 'HEAD', cache: 'no-store' }).catch(() => ({}))).ok;
       if (live && !playing) player.src({ src: SRC, type: 'application/x-mpegURL' });
@@ -60,14 +62,13 @@
       $('badge').className = 'badge rounded-pill ' + (live ? 'text-bg-danger' : 'text-bg-secondary');
     }, 3000);
 
-    // Ruční kvalita: povolit jen vybranou výšku (Auto = všechny, rozhodne přehrávač)
+    // Ruční kvalita: povolí jen vybranou výšku, Auto nechá volbu na přehrávači.
     $('q').onchange = (e) => {
       const levels = player.qualityLevels();
       for (let i = 0; i < levels.length; i++) {
         levels[i].enabled = e.target.value === '0' || levels[i].height == e.target.value;
       }
     };
-    // Co se právě přehrává (rozlišení + datový tok)
     player.qualityLevels().on('change', function () {
       const l = this[this.selectedIndex];
       if (l) $('info').textContent = `Přehrává se ${l.height}p · ${Math.round(l.bitrate / 1000)} kb/s`;

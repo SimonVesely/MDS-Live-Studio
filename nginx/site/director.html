@@ -1,4 +1,9 @@
 <!doctype html>
+<!--
+  MDS Live Studio – režisérská aplikace (https://localhost/director.html, za heslem z nginx/conf/.htpasswd).
+  Každou sekundu čte stav z API backendu (/api/state) a vykresluje PROGRAM monitor, scény řečníků
+  s náhledy a odpočet failoveru. Tlačítky přepíná program, přidává a maže zdroje a mění lištu.
+-->
 <html lang="cs" data-bs-theme="light" data-ctp="latte">
 <head>
   <meta charset="utf-8">
@@ -20,14 +25,12 @@
   </nav>
 
   <main class="container-xl py-3">
-    <!-- výpadek vysílaného zdroje + odpočet do failoveru -->
     <div class="alert alert-danger" id="alert" hidden>
       <div class="d-flex align-items-center gap-2 fw-semibold"><span id="alertText"></span></div>
       <div class="progress mt-2" style="height:6px"><div class="progress-bar bg-danger" id="alertBar"></div></div>
     </div>
 
     <div class="row g-3 mb-4">
-      <!-- PROGRAM monitor -->
       <div class="col-lg-8">
         <div class="card h-100">
           <div class="card-header d-flex align-items-center gap-2">
@@ -38,7 +41,6 @@
         </div>
       </div>
 
-      <!-- ovládání -->
       <div class="col-lg-4 d-flex flex-column gap-3">
         <div class="card">
           <div class="card-body">
@@ -66,7 +68,6 @@
     <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-lg-4" id="cards"></div>
   </main>
 
-  <!-- pokyny pro řečníka -->
   <div class="modal fade" id="dlg" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content">
@@ -88,11 +89,11 @@
     const shot = (scene, w = 320) => `/api/shot/${encodeURIComponent(scene)}?w=${w}&t=${shotTick}`;
 
     let state = {};
-    let shotTick = Date.now(); // náhledy se obnovují jen každé 2 s (zadání: nezatěžovat OBS)
+    let shotTick = Date.now();
     let lastHtml = '';
     const modal = new bootstrap.Modal($('dlg'));
 
-    // Pokyny pro řečníka: ID, port, klíč (+ hotová nastavení pro OBS a FFmpeg)
+    // Pokyny pro řečníka: ID, port, klíč a hotové nastavení pro OBS a FFmpeg.
     function instructions(s) {
       return `ID zdroje:    ${s.id}
 Server:       ${s.url.split('//')[1].split(':')[0]}
@@ -134,6 +135,7 @@ FFmpeg (testovací obraz):
 
     function badge(el, text, cls) { el.textContent = text; el.className = 'badge rounded-pill ' + cls; }
 
+    // Načte stav z backendu a překreslí stránku; karty jen při změně, aby náhledy neblikaly.
     async function refresh() {
       state = await fetch('/api/state').then((r) => r.json()).catch(() => ({}));
       badge($('obsBadge'), state.obs ? 'OBS připojeno' : 'OBS odpojeno', state.obs ? 'text-bg-success' : 'text-bg-danger');
@@ -151,7 +153,6 @@ FFmpeg (testovací obraz):
         <li class="list-group-item d-flex justify-content-between"><span>Řečníci se signálem</span><b>${live} / ${state.sources.length}</b></li>
         <li class="list-group-item d-flex justify-content-between"><span>HLS pro diváky</span><b>${state.onAir ? '1080p · 720p · 480p' : '—'}</b></li>`;
 
-      // Překreslit jen při změně (jinak by náhledy blikaly)
       const html = state.sources.map((s) => card(s.id, s)).join('') + card(state.info);
       if (html !== lastHtml) $('cards').innerHTML = lastHtml = html;
       if (!$('programShot').dataset.scene || $('programShot').dataset.scene !== state.program) {
@@ -160,7 +161,6 @@ FFmpeg (testovací obraz):
       }
     }
 
-    // Kliky na tlačítka v kartách (closest: klik může trefit ikonu uvnitř tlačítka)
     document.addEventListener('click', async (e) => {
       const d = e.target.closest('button')?.dataset ?? {};
       if (d.program) await post('program', { scene: d.program });
@@ -178,17 +178,18 @@ FFmpeg (testovací obraz):
       const s = await post('add').then((r) => r.json());
       if (s.error) return alert(s.error);
       await refresh();
-      document.querySelector(`[data-info="${s.id}"]`)?.click(); // rovnou ukázat pokyny
+      document.querySelector(`[data-info="${s.id}"]`)?.click();
     };
     $('tickerForm').onsubmit = (e) => { e.preventDefault(); post('ticker', { text: $('ticker').value }); };
     $('copy').onclick = () => navigator.clipboard.writeText($('dlgText').textContent);
 
     setInterval(refresh, 1000);
-    setInterval(() => { // nové náhledy každé 2 s
+    // Náhledy scén jen každé 2 s, aby se OBS zbytečně nezatěžovalo.
+    setInterval(() => {
       shotTick = Date.now();
       document.querySelectorAll('img[data-shot]').forEach((img) => img.src = shot(img.dataset.shot));
       if (state.program) $('programShot').src = shot(state.program, 960);
-      lastHtml = lastHtml.replace(/&t=\d+/g, `&t=${shotTick}`); // ať refresh nepovažuje nové URL za změnu
+      lastHtml = lastHtml.replace(/&t=\d+/g, `&t=${shotTick}`);
     }, 2000);
     refresh();
   </script>

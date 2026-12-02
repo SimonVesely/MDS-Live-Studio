@@ -1,6 +1,5 @@
 @ECHO OFF
-REM Spusti nginx s konfiguraci projektu (Windows).
-REM Backend (npm start) musi bezet DRIV nez OBS zacne vysilat.
+REM MDS Live Studio - spusti nginx s konfiguraci projektu na Windows (backend musi bezet drive nez OBS vysila).
 cd /d "%~dp0"
 if not exist logs mkdir logs
 if not exist temp\hls mkdir temp\hls
