@@ -60,15 +60,19 @@ async function ensureTicker(scene) {
 
 // Má zdroj signál? Stav "PLAYING" nestačí: SRT listener v OBS po odpojení řečníka hlásí
 // PLAYING dál (čeká na nové spojení), jen mu čas přehrávání (mediaCursor) spadne na 0
-// a stojí. Živý zdroj = čas běží. Vzorkuje se jednou za sekundu ve smyčce níže.
+// a stojí. Živý zdroj = čas se posunul během posledních 3 s (tolerance pro vytížené OBS,
+// které čas občas mezi dvěma měřeními neposune). Vzorkuje se jednou za sekundu ve smyčce níže.
+const LIVE_WINDOW_MS = 3000;
 const live = new Map();       // scéna srcN -> má signál?
 const lastCursor = new Map(); // vstup -> mediaCursor z minulé kontroly
+const lastMove = new Map();   // vstup -> kdy se čas naposledy posunul
 
 async function checkLive(input) {
   const s = await obs.call('GetMediaInputStatus', { inputName: input }).catch(() => ({}));
-  const prev = lastCursor.get(input);
+  const playing = s.mediaState === 'OBS_MEDIA_STATE_PLAYING' && s.mediaCursor > 0;
+  if (playing && s.mediaCursor !== lastCursor.get(input)) lastMove.set(input, Date.now());
   lastCursor.set(input, s.mediaCursor);
-  return s.mediaState === 'OBS_MEDIA_STATE_PLAYING' && s.mediaCursor > 0 && s.mediaCursor !== prev;
+  return playing && Date.now() - (lastMove.get(input) ?? 0) < LIVE_WINDOW_MS;
 }
 
 // Zdroj = scéna srcN; port a klíč vyčteme z SRT URL jejího Media Source
@@ -144,7 +148,7 @@ app.get('/api/state', h(async (req, res) => {
   const ticker = await tickerInput().then((i) => i && obs.call('GetInputSettings', { inputName: i }))
     .then((r) => r?.inputSettings.text ?? '').catch(() => '');
   const failoverIn = downSince && Math.ceil((FAILOVER_MS - (Date.now() - downSince)) / 1000);
-  res.json({ obs: true, program, info: INFO, sources, ticker, failoverIn, onAir: !!ffmpeg });
+  res.json({ obs: true, program, info: INFO, sources, ticker, failoverIn, onAir });
 }));
 
 // Nový zdroj: první volné číslo N => scéna srcN, port 9000+N, náhodný klíč
@@ -208,24 +212,49 @@ const variant = (height, kbps) => [
   '-c:a', 'aac', '-f', 'flv', `rtmp://127.0.0.1/hls/live_${height}p`,
 ];
 
+let onAir = false; // vysílá OBS? (nastavuje nginx přes callbacky)
+
+// Spustí FFmpeg; když za běhu vysílání spadne, za 2 s ho pustí znovu.
+function startTranscoder() {
+  const p = spawn('ffmpeg', ['-i', 'rtmp://127.0.0.1/program/live',
+    ...variant(1080, 5000), ...variant(720, 2800), ...variant(480, 1200)], { stdio: ['pipe', 'ignore', 'ignore'] });
+  p.stdin.on('error', () => {});
+  p.on('exit', (code) => {
+    if (ffmpeg !== p) return; // ukončený schválně (konec vysílání)
+    ffmpeg = null;
+    if (onAir) {
+      console.log(`FFmpeg skončil (kód ${code}), spouštím znovu`);
+      setTimeout(() => onAir && !ffmpeg && startTranscoder(), 2000);
+    }
+  });
+  ffmpeg = p;
+}
+
 app.post('/rtmp/start', (req, res) => {
   res.sendStatus(200);
+  onAir = true;
   // malé zpoždění: stream se v nginx zaregistruje až po naší odpovědi
   setTimeout(() => {
-    ffmpeg = spawn('ffmpeg', ['-i', 'rtmp://127.0.0.1/program/live',
-      ...variant(1080, 5000), ...variant(720, 2800), ...variant(480, 1200)], { stdio: ['pipe', 'ignore', 'ignore'] });
-    ffmpeg.stdin.on('error', () => {});
+    startTranscoder();
     console.log('Vysílání běží, FFmpeg transkóduje');
   }, 500);
 });
 
 app.post('/rtmp/stop', (req, res) => {
   res.sendStatus(200);
-  ffmpeg?.stdin.write('q'); // "q" = korektní konec FFmpegu (funguje i na Windows)
-  ffmpeg = null;
+  onAir = false;
+  const p = ffmpeg;
+  ffmpeg = null;            // před ukončením, ať exit handler nespouští znovu
+  p?.stdin.write('q');      // "q" = korektní konec FFmpegu (funguje i na Windows)
   // smazat playlist => divák uvidí „čekáme na vysílání“
   setTimeout(() => rmSync(new URL('../nginx/temp/hls/live.m3u8', import.meta.url), { force: true }), 3000);
   console.log('Vysílání skončilo');
 });
+
+// Při ukončení backendu ukončit i FFmpeg – jinak by dál držel výstupní streamy v nginx
+// a transkodér by se po dalším startu nemohl připojit.
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => { ffmpeg?.kill(); process.exit(0); });
+}
 
 app.listen(3000, '127.0.0.1', () => console.log('API běží – režie: https://localhost/director.html'));

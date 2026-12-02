@@ -1,19 +1,83 @@
-/* MDS demo – jeden společný styl. Obě stránky stojí na Bootstrapu 5 (téma Vapor),
-   tady jsou jen doplňky, které Bootstrap nemá. */
+/* MDS demo – jeden společný styl. Bootstrap 5 + barvy Catppuccin Latte (https://catppuccin.com/palette).
+   Paleta je napojená na proměnné Bootstrapu, takže karty, tlačítka, odznaky i formuláře
+   přeberou barvy samy. Jiná varianta Catppuccin = jen vyměnit hodnoty v bloku palety. */
 
-/* náhledy scén a PROGRAM monitor v režii */
-.preview, .monitor { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+/* ---------- paleta ---------- */
+:root[data-ctp="latte"] {
+  --ctp-base: #eff1f5; --ctp-mantle: #e6e9ef; --ctp-crust: #dce0e8;
+  --ctp-text: #4c4f69; --ctp-subtext: #6c6f85; --ctp-overlay: #9ca0b0;
+  --ctp-surface0: #ccd0da; --ctp-surface1: #bcc0cc;
+  --ctp-blue: #1e66f5; --ctp-blue-rgb: 30,102,245;
+  --ctp-red: #d20f39; --ctp-red-rgb: 210,15,57;
+  --ctp-green: #40a02b; --ctp-green-rgb: 64,160,43;
+  --ctp-peach: #fe640b;
+  --ctp-on-accent: #eff1f5;   /* text na barevném podkladu */
+}
+/* ---------- napojení na Bootstrap ---------- */
+:root[data-ctp] {
+  --bs-body-bg: var(--ctp-base);
+  --bs-body-color: var(--ctp-text);
+  --bs-emphasis-color: var(--ctp-text);
+  --bs-secondary-color: var(--ctp-subtext);
+  --bs-tertiary-color: var(--ctp-overlay);
+  --bs-secondary-bg: var(--ctp-surface0);
+  --bs-tertiary-bg: var(--ctp-mantle);
+  --bs-border-color: var(--ctp-surface0);
+  --bs-heading-color: var(--ctp-text);
+  --bs-link-color: var(--ctp-blue);
+  --bs-link-color-rgb: var(--ctp-blue-rgb);
+  --bs-link-hover-color: var(--ctp-blue);
+  --bs-primary: var(--ctp-blue);   --bs-primary-rgb: var(--ctp-blue-rgb);
+  --bs-danger: var(--ctp-red);     --bs-danger-rgb: var(--ctp-red-rgb);
+  --bs-success: var(--ctp-green);  --bs-success-rgb: var(--ctp-green-rgb);
+  --bs-danger-bg-subtle: rgba(var(--ctp-red-rgb), .12);
+  --bs-danger-border-subtle: rgba(var(--ctp-red-rgb), .45);
+  --bs-danger-text-emphasis: var(--ctp-red);
+  --bs-border-radius: .5rem;
+}
+.navbar.bg-body-tertiary { background: var(--ctp-mantle) !important; }
+.card { --bs-card-bg: var(--ctp-mantle); --bs-card-border-color: var(--ctp-surface0);
+        --bs-card-cap-bg: var(--ctp-crust); }
+.list-group { --bs-list-group-bg: transparent; --bs-list-group-border-color: var(--ctp-surface0); }
+.modal { --bs-modal-bg: var(--ctp-base); --bs-modal-border-color: var(--ctp-surface0); }
+.form-control, .form-select { background-color: var(--ctp-base); border-color: var(--ctp-surface1); color: var(--ctp-text); }
+.form-control:focus, .form-select:focus { border-color: var(--ctp-blue); box-shadow: 0 0 0 .2rem rgba(var(--ctp-blue-rgb), .25); }
+.input-group-text { background: var(--ctp-crust); border-color: var(--ctp-surface1); color: var(--ctp-subtext); }
 
-/* vysílaná scéna – červený rámeček + blikající ON AIR */
-.scene.on { box-shadow: 0 0 0 2px var(--bs-danger), 0 0 18px rgba(var(--bs-danger-rgb), .5); }
-.scene .btn-danger:disabled { opacity: 1; }   /* tlačítko je disabled, ale má zůstat výrazné */
-.on-air { animation: blink 1.4s ease-in-out infinite; }
-@keyframes blink { 50% { opacity: .45; } }
+/* tlačítka – Bootstrap má barvy zapečené v každé třídě, proto se přebíjí jednotlivě */
+.btn-primary, .btn-success, .btn-danger {
+  --bs-btn-color: var(--ctp-on-accent); --bs-btn-hover-color: var(--ctp-on-accent);
+  --bs-btn-active-color: var(--ctp-on-accent); --bs-btn-disabled-color: var(--ctp-on-accent);
+}
+.btn-primary { --bs-btn-bg: var(--ctp-blue); --bs-btn-border-color: var(--ctp-blue);
+               --bs-btn-hover-bg: var(--ctp-blue); --bs-btn-hover-border-color: var(--ctp-blue); }
+.btn-success { --bs-btn-bg: var(--ctp-green); --bs-btn-border-color: var(--ctp-green);
+               --bs-btn-hover-bg: var(--ctp-green); --bs-btn-hover-border-color: var(--ctp-green); }
+.btn-danger  { --bs-btn-bg: var(--ctp-red); --bs-btn-border-color: var(--ctp-red);
+               --bs-btn-disabled-bg: var(--ctp-red); --bs-btn-disabled-border-color: var(--ctp-red); }
+.btn:hover { filter: brightness(1.05); }
+.btn-outline-primary { --bs-btn-color: var(--ctp-blue); --bs-btn-border-color: var(--ctp-blue);
+                       --bs-btn-hover-bg: var(--ctp-blue); --bs-btn-hover-border-color: var(--ctp-blue);
+                       --bs-btn-hover-color: var(--ctp-on-accent); }
+.btn-outline-danger { --bs-btn-color: var(--ctp-red); --bs-btn-border-color: var(--ctp-surface1);
+                      --bs-btn-hover-bg: var(--ctp-red); --bs-btn-hover-border-color: var(--ctp-red);
+                      --bs-btn-hover-color: var(--ctp-on-accent); }
+.btn-outline-secondary { --bs-btn-color: var(--ctp-subtext); --bs-btn-border-color: var(--ctp-surface1);
+                         --bs-btn-hover-bg: var(--ctp-surface0); --bs-btn-hover-border-color: var(--ctp-surface1);
+                         --bs-btn-hover-color: var(--ctp-text); }
 
-/* pokyny pro řečníka v modálním okně */
+/* odznaky (stav OBS, vysílání, signál) */
+.text-bg-danger    { background: var(--ctp-red) !important;      color: var(--ctp-on-accent) !important; }
+.text-bg-success   { background: var(--ctp-green) !important;    color: var(--ctp-on-accent) !important; }
+.text-bg-secondary { background: var(--ctp-surface0) !important; color: var(--ctp-subtext) !important; }
+
+/* ---------- režie ---------- */
+.preview, .monitor { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--ctp-crust); }
+.scene.on { border-color: var(--ctp-red) !important; }          /* vysílaná scéna – jen barevný rámeček */
+.scene .btn-danger:disabled { opacity: 1; }                       /* aktivní tlačítko má zůstat výrazné */
 pre.instructions { white-space: pre-wrap; word-break: break-all; font-size: .8rem;
-                   background: var(--bs-tertiary-bg); padding: .75rem; border-radius: .5rem; }
+                   background: var(--ctp-crust); color: var(--ctp-text); padding: .75rem; border-radius: .5rem; }
 
-/* přehrávač na divácké stránce: zakulacené horní rohy jako karta */
+/* ---------- divácká stránka ---------- */
 #stage .video-js { border-top-left-radius: var(--bs-card-inner-border-radius);
                    border-top-right-radius: var(--bs-card-inner-border-radius); overflow: hidden; }
