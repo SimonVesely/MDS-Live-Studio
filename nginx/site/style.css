@@ -42,7 +42,6 @@
 .form-control:focus, .form-select:focus { border-color: var(--ctp-blue); box-shadow: 0 0 0 .2rem rgba(var(--ctp-blue-rgb), .25); }
 .input-group-text { background: var(--ctp-crust); border-color: var(--ctp-surface1); color: var(--ctp-subtext); }
 
-/* Bootstrap má barvy tlačítek zapečené v každé třídě, proto se přebíjí jednotlivě. */
 .btn-primary, .btn-success, .btn-danger {
   --bs-btn-color: var(--ctp-on-accent); --bs-btn-hover-color: var(--ctp-on-accent);
   --bs-btn-active-color: var(--ctp-on-accent); --bs-btn-disabled-color: var(--ctp-on-accent);

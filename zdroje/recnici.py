@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # MDS Live Studio – testovací řečníci: 3 zdroje vyrobené přímo FFmpegem (testovací obrazce),
 # posílané šifrovaně přes SRT do OBS. Porty a klíče si vezme z režie, chybějící zdroje sám založí.
 # Spuštění (musí běžet OBS a node server.js): python3 recnici.py  (Windows: python recnici.py)
