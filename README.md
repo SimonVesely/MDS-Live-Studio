@@ -18,8 +18,8 @@ Platforma pro živé vysílání se vzdálenými řečníky. Týmový projekt p�
 ## Tým
 
 - Simon Veselý (vedoucí): Node.js/OBS
-- Jan Ručka: HTML/CSS
-- David Osička: nginx/recnici
+- Jan Ručka: nginx/recnici
+- David Osička: HTML/CSS
 
 ## Spuštění
 

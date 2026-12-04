@@ -1,0 +1,4 @@
+{
+  "type": "module",
+  "dependencies": { "express": "^4.21.0", "obs-websocket-js": "^5.0.6" }
+}
